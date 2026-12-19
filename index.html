@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仍头配重分组工具</title>
+<style>
+  :root{
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --line:#e2e8f0;
+    --line-strong:#cbd5e1;
+    --text:#0f172a;
+    --text2:#334155;
+    --muted:#64748b;
+    --pri:#2563eb;
+    --pri-dark:#1d4ed8;
+    --pri-soft:#eff6ff;
+    --pri-border:#bfdbfe;
+    --ok:#059669;
+    --ok-soft:#ecfdf5;
+    --ok-border:#a7f3d0;
+    --warn:#d97706;
+    --warn-soft:#fffbeb;
+    --warn-border:#fde68a;
+    --bad:#dc2626;
+    --bad-soft:#fef2f2;
+    --bad-border:#fecaca;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 10px 30px -18px rgba(15,23,42,.25);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    padding:28px 20px 48px;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #dbeafe 0%, transparent 55%),
+      radial-gradient(900px 400px at 100% 0%, #e0e7ff 0%, transparent 50%),
+      var(--bg);
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{max-width:1280px;margin:0 auto}
+
+  /* Header */
+  .hero{
+    display:flex;align-items:flex-start;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:20px;
+  }
+  .hero h1{
+    margin:0;font-size:24px;font-weight:750;letter-spacing:-.02em;
+    display:flex;align-items:center;gap:10px;
+  }
+  .logo{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;
+    box-shadow:0 6px 16px -6px rgba(37,99,235,.7);
+    flex:0 0 auto;
+  }
+  .logo svg{width:20px;height:20px}
+  .hero .sub{
+    margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.7;max-width:760px;
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:7px 12px;font-size:12px;color:var(--text2);box-shadow:var(--shadow);
+    white-space:nowrap;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(5,150,105,.14)}
+
+  /* Card */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;margin-bottom:16px;
+  }
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    flex-wrap:wrap;margin-bottom:14px;
+  }
+  .card-title{
+    font-size:14px;font-weight:700;color:var(--text);
+    display:flex;align-items:center;gap:8px;
+  }
+  .step{
+    width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+    background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-border);
+    font-size:11px;font-weight:800;
+  }
+  .hint{font-size:12px;color:var(--muted);line-height:1.6}
+
+  /* Controls */
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;color:var(--muted);font-weight:600}
+  .field input, .textarea{
+    border:1px solid var(--line-strong);border-radius:9px;background:#fff;
+    padding:9px 11px;font-size:14px;color:var(--text);font-family:inherit;
+    transition:border-color .15s, box-shadow .15s;
+    font-variant-numeric:tabular-nums;
+  }
+  .field input{width:96px}
+  .field input:focus,.textarea:focus{
+    outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.14);
+  }
+  .textarea{
+    width:100%;min-height:78px;resize:vertical;line-height:1.55;
+    font-family:var(--mono);font-size:13px;
+  }
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:1px solid transparent;border-radius:9px;padding:9px 15px;
+    font-size:13px;font-weight:650;cursor:pointer;font-family:inherit;
+    transition:all .15s ease;white-space:nowrap;
+    background:var(--pri);color:#fff;
+  }
+  .btn:hover{background:var(--pri-dark);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn svg{width:15px;height:15px;flex:0 0 auto}
+  .btn.ghost{background:#fff;color:var(--text2);border-color:var(--line-strong)}
+  .btn.ghost:hover{background:#f8fafc;border-color:#94a3b8;color:var(--text)}
+  .btn.soft{background:var(--pri-soft);color:var(--pri);border-color:var(--pri-border)}
+  .btn.soft:hover{background:#dbeafe}
+  .btn.danger{background:#fff;color:var(--bad);border-color:var(--bad-border)}
+  .btn.danger:hover{background:var(--bad-soft)}
+  .btn.large{padding:11px 20px;font-size:14px}
+  .btn.btn-xs{padding:5px 10px;font-size:12px;border-radius:7px}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+  /* Progress */
+  .progress-row{
+    display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;
+  }
+  .progress-bar{
+    flex:1;min-width:180px;height:8px;border-radius:999px;
+    background:#e2e8f0;overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,#2563eb,#4f46e5);
+    transition:width .25s ease;
+  }
+  .progress-text{font-size:12px;color:var(--muted);white-space:nowrap}
+  .progress-text b{color:var(--text);font-weight:700}
+
+  /* Paste tools */
+  .paste-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+  /* Grid */
+  .grid-toolbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;flex-wrap:wrap;margin-bottom:10px;
+  }
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{width:10px;height:10px;border-radius:3px;border:1px solid var(--line-strong)}
+  .swatch.filled{background:#eff6ff;border-color:#93c5fd}
+  .swatch.empty{background:#fff}
+  .swatch.bad{background:#fef2f2;border-color:#fca5a5}
+
+  /* 定位提示条 */
+  .locate-banner{
+    display:none;align-items:center;justify-content:space-between;gap:12px;
+    flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;
+    background:linear-gradient(90deg,#fffbeb,#fef3c7);
+    border:1px solid #fcd34d;border-radius:11px;
+    box-shadow:0 6px 18px -12px rgba(217,119,6,.45);
+    position:sticky;top:10px;z-index:10;
+  }
+  .loc-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#78350f}
+  .loc-tag{background:#d97706;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:750}
+  .loc-chip{background:#fff;border:1px solid #fcd34d;border-radius:7px;padding:3px 8px;font-size:12px;color:#78350f}
+  .loc-chip b{font-family:var(--mono);color:#92400e;margin-left:3px}
+  .loc-arrows{color:#b45309;font-weight:700}
+
+  .grid-wrap{
+    overflow:auto;max-height:520px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;
+  }
+  table.grid{position:relative;border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+  table.grid th, table.grid td{
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:3px;
+  }
+  table.grid th:last-child, table.grid td:last-child{border-right:0}
+  table.grid tr:last-child th, table.grid tr:last-child td{border-bottom:0}
+  table.grid thead th{
+    position:sticky;top:0;z-index:3;background:#f8fafc;
+    color:var(--muted);font-weight:700;font-size:11px;
+    padding:8px 4px;text-align:center;
+    box-shadow:0 1px 0 var(--line);
+  }
+  table.grid tbody th{
+    position:sticky;left:0;z-index:2;background:#f8fafc;
+    color:var(--muted);font-weight:700;font-size:11px;
+    padding:6px 10px;white-space:nowrap;text-align:left;
+    box-shadow:1px 0 0 var(--line);
+  }
+  table.grid thead th:first-child{
+    left:0;z-index:4;text-align:left;padding-left:10px;
+    box-shadow:1px 0 0 var(--line), 0 1px 0 var(--line);
+  }
+  table.grid tbody tr:nth-child(even) td{background:#fcfdff}
+  table.grid input{
+    width:100%;min-width:56px;
+    border:1px solid transparent;border-radius:7px;
+    padding:6px 4px;font-size:12px;text-align:center;
+    background:transparent;color:var(--text);
+    font-family:var(--mono);font-variant-numeric:tabular-nums;
+    transition:all .12s ease;
+  }
+  table.grid input:hover{background:#f8fafc;border-color:var(--line)}
+  table.grid input:focus{
+    outline:none;background:#fff;border-color:var(--pri);
+    box-shadow:0 0 0 3px rgba(37,99,235,.14);
+  }
+  table.grid input:not(:placeholder-shown){background:#eff6ff;border-color:var(--pri-border);color:#1e40af;font-weight:650}
+  table.grid input.bad{
+    background:var(--bad-soft)!important;border-color:#f87171!important;color:var(--bad)!important;
+  }
+  .cell-meta{
+    display:block;font-size:9px;color:#94a3b8;margin-top:1px;
+    font-family:var(--mono);
+  }
+
+  /* 高亮联动样式 */
+  table.grid td.hl-cell{
+    background:#fef08a!important;
+    box-shadow:inset 0 0 0 2px #eab308;
+    position:relative;z-index:1;
+  }
+  table.grid input.hl-input{
+    background:#fef9c3!important;
+    border-color:#ca8a04!important;
+    color:#713f12!important;
+    font-weight:800;
+    box-shadow:0 0 0 4px rgba(234,179,8,.32);
+    transform:scale(1.08);
+  }
+
+  /* Results */
+  #resultCard{display:none}
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px;margin-bottom:16px;
+  }
+  .kpi{
+    background:#f8fafc;border:1px solid var(--line);border-radius:11px;
+    padding:11px 13px;display:flex;flex-direction:column;gap:4px;
+  }
+  .kpi .label{font-size:11px;color:var(--muted);font-weight:600}
+  .kpi .value{font-size:17px;font-weight:750;color:var(--text);letter-spacing:-.01em}
+  .kpi.ok .value{color:var(--ok)}
+  .kpi.warn .value{color:var(--warn)}
+  .kpi.bad .value{color:var(--bad)}
+
+  .result-note{
+    font-size:12px;padding:9px 12px;border-radius:9px;margin-bottom:12px;
+    border:1px solid var(--warn-border);background:var(--warn-soft);color:#92400e;
+  }
+
+  .groups-wrap{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
+    gap:10px;max-height:720px;overflow:auto;padding:2px;
+  }
+  .group-card{
+    border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:11px 12px;display:flex;flex-direction:column;gap:8px;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+    cursor:pointer;
+  }
+  .group-card:hover{
+    border-color:#93c5fd;box-shadow:0 6px 18px -12px rgba(37,99,235,.45);
+  }
+  .group-card.active{
+    border-color:#eab308;
+    background:#fffdf5;
+    box-shadow:0 0 0 2px rgba(234,179,8,.28),0 10px 24px -16px rgba(217,119,6,.5);
+  }
+  .group-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .group-id{
+    font-size:12px;font-weight:750;color:var(--text);
+    display:flex;align-items:center;gap:6px;
+  }
+  .group-id .tag{
+    background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-border);
+    border-radius:6px;padding:2px 7px;font-size:11px;font-weight:750;
+  }
+  .group-sum{
+    font-size:14px;font-weight:800;color:var(--text);
+    font-family:var(--mono);
+  }
+  .dev{
+    font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;
+    border:1px solid transparent;font-family:var(--mono);white-space:nowrap;
+  }
+  .dev.good{background:var(--ok-soft);color:var(--ok);border-color:var(--ok-border)}
+  .dev.mid{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-border)}
+  .dev.far{background:var(--bad-soft);color:var(--bad);border-color:var(--bad-border)}
+
+  .members{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#f8fafc;border:1px solid var(--line);border-radius:8px;
+    padding:5px 8px;font-size:11px;color:var(--text2);
+    transition:all .12s ease;
+  }
+  .chip:hover{border-color:#93c5fd;background:#eff6ff}
+  .chip .pos{
+    color:var(--pri);font-weight:750;background:var(--pri-soft);
+    border:1px solid var(--pri-border);border-radius:5px;padding:1px 5px;
+    font-family:var(--mono);font-size:10px;
+  }
+  .chip .wt{
+    font-family:var(--mono);font-weight:700;color:var(--text);
+  }
+  .chip.single{
+    background:var(--warn-soft);border-color:var(--warn-border);color:#92400e;
+  }
+  .chip.single .pos{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+  .chip.active{
+    background:#fef08a;border-color:#eab308;color:#713f12;
+  }
+  .chip.active .pos{background:#fde047;border-color:#ca8a04;color:#713f12}
+
+  .result-actions{
+    display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;
+    padding-top:14px;border-top:1px dashed var(--line);
+  }
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#0f172a;color:#fff;border-radius:10px;padding:10px 16px;
+    font-size:13px;box-shadow:0 12px 30px -10px rgba(15,23,42,.6);
+    opacity:0;pointer-events:none;transition:all .22s ease;z-index:99;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* Print */
+  @media print{
+    body{background:#fff;padding:0}
+    .hero .badge,.card:not(#resultCard),.result-actions,.progress-row,.hint,.locate-banner{display:none!important}
+    .card{border:0;box-shadow:none;padding:0;margin:0}
+    .groups-wrap{max-height:none;overflow:visible;grid-template-columns:1fr 1fr}
+    .group-card{break-inside:avoid;box-shadow:none}
+  }
+  @media (max-width:640px){
+    body{padding:18px 12px 36px}
+    .hero h1{font-size:20px}
+    .groups-wrap{grid-template-columns:1fr}
+    .controls{gap:10px}
+    .field input{width:86px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>
+        <span class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M5 8h14M7 16h10"/>
+            <circle cx="12" cy="12" r="9"/>
+          </svg>
+        </span>
+        B 件配重分组工具
+      </h1>
+      <p class="sub">
+        按每排 10 个录入 B 件实际重量 → 自动两两配对装到 A 上 → 使各组总重尽可能接近 → 输出每件所在的「第几排第几个」，并支持点击结果反向高亮定位。
+      </p>
+    </div>
+    <div class="badge"><span class="dot"></span>本地计算 · 数据不上传</div>
+  </div>
+
+  <!-- 1 配置 -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step">1</span>参数设置</div>
+      <div class="hint">默认 999 件 / 每排 10 个 / 每组 2 个</div>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label>总件数</label>
+        <input type="number" id="total" value="999" min="1">
+      </div>
+      <div class="field">
+        <label>每排个数</label>
+        <input type="number" id="perRow" value="10" min="1">
+      </div>
+      <div class="field">
+        <label>每组个数</label>
+        <input type="number" id="perGroup" value="2" min="1">
+      </div>
+      <button class="btn ghost" onclick="buildTable()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>
+        生成录入表格
+      </button>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">已录入 <b>0</b> / 430</div>
+    </div>
+  </div>
+
+  <!-- 2 批量粘贴 -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step">2</span>批量粘贴重量（可选）</div>
+      <div class="hint">空格、逗号、换行分隔均可，按顺序填入第 1 排第 1 个开始</div>
+    </div>
+    <textarea class="textarea" id="pasteBox" placeholder="例如：10.02 10.01 9.99 10.03 ..."></textarea>
+    <div class="paste-tools">
+      <button class="btn soft" onclick="fillFromPaste()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        填入表格
+      </button>
+      <button class="btn danger" onclick="clearAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        清空全部
+      </button>
+    </div>
+  </div>
+
+  <!-- 3 录入表格 -->
+  <div class="card" id="gridCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">3</span>逐件称重录入</div>
+      <div class="legend">
+        <span><i class="swatch empty"></i>未填</span>
+        <span><i class="swatch filled"></i>已填</span>
+        <span><i class="swatch bad"></i>格式错误</span>
+      </div>
+    </div>
+    <div class="grid-toolbar">
+      <div class="hint">
+        按回车自动跳到下一个格子；分组后点击下方结果可反向点亮对应格子，点击格子也可反查所属分组。
+      </div>
+    </div>
+
+    <!-- 联动定位条 -->
+    <div id="locateBanner" class="locate-banner"></div>
+
+    <div id="gridWrap" class="grid-wrap"></div>
+
+    <div class="controls" style="margin-top:14px">
+      <button class="btn large" onclick="doGroup()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/><circle cx="7" cy="17" r="1.5" fill="currentColor"/></svg>
+        开始分组
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 结果 -->
+  <div class="card" id="resultCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">4</span>分组结果</div>
+      <div class="hint" id="resultSummaryHint"></div>
+    </div>
+    <div id="result"></div>
+    <div class="result-actions">
+      <button class="btn ghost" onclick="copyResult()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        复制文本结果
+      </button>
+      <button class="btn ghost" onclick="copyCSV()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        复制 CSV
+      </button>
+      <button class="btn ghost" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+        打印分组单
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let COLS = 10, TOTAL = 430, K = 2;
+let lastText = '', lastCSV = '';
+let currentGroups = [];
+let itemToGroup = {}; // 件序号 -> 组索引
+
+const $ = id => document.getElementById(id);
+
+function readCfg(){
+  TOTAL = Math.max(1, parseInt($('total').value) || 430);
+  COLS  = Math.max(1, parseInt($('perRow').value) || 10);
+  K     = Math.max(1, parseInt($('perGroup').value) || 2);
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- 清除高亮 ---------- */
+function clearHighlights(){
+  document.querySelectorAll('#gridWrap td.hl-cell').forEach(td => td.classList.remove('hl-cell'));
+  document.querySelectorAll('#gridWrap input.hl-input').forEach(inp => inp.classList.remove('hl-input'));
+  document.querySelectorAll('.group-card.active').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+}
+
+/* ---------- 生成录入表格（保留已有数值） ---------- */
+function buildTable(){
+  const old = {};
+  document.querySelectorAll('#gridWrap input').forEach(el => {
+    if (el.value.trim() !== '') old[el.dataset.i] = el.value;
+  });
+
+  readCfg();
+  clearHighlights();
+  currentGroups = [];
+  itemToGroup = {};
+  $('locateBanner').style.display = 'none';
+  $('locateBanner').innerHTML = '';
+  $('resultCard').style.display = 'none';
+
+  const rows = Math.ceil(TOTAL / COLS);
+
+  let h = '<table class="grid"><thead><tr><th>排 \\ 位</th>';
+  for (let c = 1; c <= COLS; c++) h += `<th>${c}</th>`;
+  h += '</tr></thead><tbody>';
+
+  let idx = 0;
+  for (let r = 1; r <= rows; r++){
+    h += `<tr><th>第 ${String(r).padStart(2,'0')} 排</th>`;
+    for (let c = 1; c <= COLS; c++){
+      idx++;
+      if (idx <= TOTAL){
+        const val = old[idx] !== undefined ? old[idx] : '';
+        const filled = val.trim() !== '';
+        h += `<td>
+                <input type="text" inputmode="decimal" id="w${idx}" data-i="${idx}"
+                       value="${filled ? val.replace(/"/g,'&quot;') : ''}" placeholder="—">
+                <span class="cell-meta">#${String(idx).padStart(3,'0')}</span>
+              </td>`;
+      } else {
+        h += `<td></td>`;
+      }
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  $('gridWrap').innerHTML = h;
+
+  // 输入事件
+  $('gridWrap').addEventListener('input', e => {
+    if (e.target.tagName === 'INPUT'){
+      e.target.classList.remove('bad');
+      updateProgress();
+    }
+  });
+
+  // 回车跳到下一个格子
+  $('gridWrap').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT'){
+      e.preventDefault();
+      const i = parseInt(e.target.dataset.i) + 1;
+      const nx = document.getElementById('w' + i);
+      if (nx) nx.focus();
+    }
+  });
+
+  // 点击格子反查所属分组
+  $('gridWrap').addEventListener('click', e => {
+    const inp = e.target.closest('input');
+    if (!inp) return;
+    const i = parseInt(inp.dataset.i);
+    if (!currentGroups.length || itemToGroup[i] === undefined) return;
+    const gIdx = itemToGroup[i];
+    highlightGroup(gIdx, i, true);
+    setTimeout(() => {
+      $('resultCard').scrollIntoView({ behavior:'smooth', block:'center' });
+    }, 260);
+  });
+
+  updateProgress();
+}
+
+/* ---------- 进度 ---------- */
+function updateProgress(){
+  let filled = 0;
+  for (let i = 1; i <= TOTAL; i++){
+    const el = document.getElementById('w' + i);
+    if (el && el.value.trim() !== '' && isFinite(parseFloat(el.value))) filled++;
+  }
+  const pct = TOTAL ? (filled / TOTAL * 100) : 0;
+  $('progressFill').style.width = pct.toFixed(1) + '%';
+  $('progressText').innerHTML = `已录入 <b>${filled}</b> / ${TOTAL}`;
+}
+
+/* ---------- 批量粘贴 ---------- */
+function fillFromPaste(){
+  const parts = $('pasteBox').value.split(/[\s,;，、]+/).filter(Boolean);
+  if (!parts.length) { toast('粘贴框里没有内容'); return; }
+
+  for (let i = 1; i <= TOTAL; i++){
+    const el = document.getElementById('w' + i);
+    if (!el) break;
+    el.value = i <= parts.length ? parts[i-1] : '';
+    el.classList.remove('bad');
+  }
+  updateProgress();
+  toast(`已填入 ${Math.min(parts.length, TOTAL)} 个数据`);
+  if (parts.length !== TOTAL){
+    setTimeout(() => toast(`设定总数 ${TOTAL}，实际填入 ${Math.min(parts.length, TOTAL)} 个`), 1900);
+  }
+}
+
+function clearAll(){
+  for (let i = 1; i <= TOTAL; i++){
+    const el = document.getElementById('w' + i);
+    if (el){ el.value = ''; el.classList.remove('bad'); }
+  }
+  $('pasteBox').value = '';
+  $('resultCard').style.display = 'none';
+  $('locateBanner').style.display = 'none';
+  clearHighlights();
+  lastText = ''; lastCSV = '';
+  currentGroups = [];
+  itemToGroup = {};
+  updateProgress();
+  toast('已清空');
+}
+
+/* ---------- 读取并校验 ---------- */
+function collect(){
+  const arr = [];
+  for (let i = 1; i <= TOTAL; i++){
+    const el = document.getElementById('w' + i);
+    if (!el) continue;
+    const raw = (el.value || '').trim();
+    const n = parseFloat(raw);
+    if (raw === '' || !isFinite(n)){
+      const row = Math.ceil(i / COLS);
+      const col = ((i - 1) % COLS) + 1;
+      el.classList.add('bad');
+      el.focus();
+      el.scrollIntoView({block:'center', behavior:'smooth'});
+      return { ok:false, missing:i, mrow:row, mcol:col };
+    }
+    el.classList.remove('bad');
+    arr.push({
+      i, n, raw,
+      row: Math.ceil(i / COLS),
+      col: ((i - 1) % COLS) + 1
+    });
+  }
+  return { ok:true, arr };
+}
+
+/* ---------- 核心分组：排序后蛇形首尾分配 ---------- */
+function groupItems(arr, k){
+  const sorted = arr.slice().sort((a, b) => a.n - b.n);
+  const n = sorted.length;
+  const m = Math.floor(n / k);
+  const groups = Array.from({length: m}, () => []);
+  let idx = 0;
+
+  for (let round = 0; round < k; round++){
+    const order = [];
+    for (let g = 0; g < m; g++) order.push(g);
+    if (round % 2 === 1) order.reverse();
+    for (const g of order){
+      if (idx < m * k) groups[g].push(sorted[idx++]);
+    }
+  }
+
+  const rest = sorted.slice(m * k);
+  if (rest.length) groups.push(rest);
+  return groups;
+}
+
+const fmt = x => (Math.round(x * 10000) / 10000).toString();
+const fmtSigned = x => (x >= 0 ? '+' : '') + fmt(x);
+
+/* ---------- 高亮定位 ---------- */
+function highlightGroup(gIdx, onlyItemIdx, fromGrid){
+  clearHighlights();
+  const g = currentGroups[gIdx];
+  if (!g) return;
+
+  const card = document.querySelector(`.group-card[data-g="${gIdx}"]`);
+  if (card) card.classList.add('active');
+
+  const targets = [];
+  g.forEach(it => {
+    const matched = (!onlyItemIdx || it.i === onlyItemIdx);
+    if (!matched) return;
+
+    const inp = document.getElementById('w' + it.i);
+    const td = inp ? inp.closest('td') : null;
+    const chip = document.querySelector(`.group-card[data-g="${gIdx}"] .chip[data-i="${it.i}"]`);
+
+    if (td) td.classList.add('hl-cell');
+    if (inp) inp.classList.add('hl-input');
+    if (chip) chip.classList.add('active');
+    if (inp) targets.push(inp);
+  });
+
+  const showItems = onlyItemIdx ? g.filter(it => it.i === onlyItemIdx) : g;
+  const names = showItems
+    .map(it => `<span class="loc-chip">第${it.row}排·第${it.col}位 <b>${it.raw}</b></span>`)
+    .join(' ');
+
+  const banner = $('locateBanner');
+  banner.innerHTML = `
+    <div class="loc-left">
+      <span class="loc-tag">${fromGrid ? '所属分组' : '已定位'}</span>
+      <strong>第 ${gIdx + 1} 组</strong>
+      <span class="loc-arrows">→</span>
+      ${names}
+    </div>
+    <div class="loc-right">
+      <button class="btn ghost btn-xs" onclick="returnToResult()">回到结果</button>
+    </div>
+  `;
+  banner.style.display = 'flex';
+
+  if (targets.length && !fromGrid){
+    const first = targets[0];
+    const td = first.closest('td');
+    if (td){
+      const gw = $('gridWrap');
+      gw.scrollTo({
+        top: Math.max(0, td.offsetTop - 150),
+        left: Math.max(0, td.offsetLeft - 160),
+        behavior: 'smooth'
+      });
+    }
+    const rect = $('gridWrap').getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight){
+      $('gridCard').scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+  }
+}
+
+function returnToResult(){
+  $('resultCard').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+/* ---------- 执行分组 ---------- */
+function doGroup(){
+  readCfg();
+  const res = collect();
+  if (!res.ok){
+    toast(`第 ${res.mrow} 排 第 ${res.mcol} 个（总第 ${res.missing} 个）未填或格式错误`);
+    return;
+  }
+
+  const groups = groupItems(res.arr, K);
+  currentGroups = groups;
+  itemToGroup = {};
+  groups.forEach((g, gi) => g.forEach(it => { itemToGroup[it.i] = gi; }));
+
+  clearHighlights();
+  $('locateBanner').style.display = 'none';
+
+  const sums = groups.map(g => g.reduce((s, x) => s + x.n, 0));
+  const mean = sums.reduce((a, b) => a + b, 0) / sums.length;
+  const max = Math.max(...sums);
+  const min = Math.min(...sums);
+  const range = max - min;
+  const std = Math.sqrt(sums.reduce((a, b) => a + (b - mean) ** 2, 0) / sums.length);
+
+  const rangeClass = range <= 0.02 ? 'ok' : range <= 0.06 ? 'warn' : 'bad';
+
+  let h = `
+    <div class="kpi-grid">
+      <div class="kpi"><span class="label">总件数</span><span class="value">${res.arr.length}</span></div>
+      <div class="kpi"><span class="label">组数</span><span class="value">${groups.length}</span></div>
+      <div class="kpi"><span class="label">组均重</span><span class="value">${fmt(mean)}</span></div>
+      <div class="kpi"><span class="label">最重组</span><span class="value">${fmt(max)}</span></div>
+      <div class="kpi"><span class="label">最轻组</span><span class="value">${fmt(min)}</span></div>
+      <div class="kpi ${rangeClass}"><span class="label">极差</span><span class="value">${fmt(range)}</span></div>
+      <div class="kpi ${rangeClass}"><span class="label">标准差</span><span class="value">${fmt(std)}</span></div>
+    </div>
+  `;
+
+  if (res.arr.length % K !== 0){
+    h += `<div class="result-note">⚠ 总件数 ${res.arr.length} 不能被每组 ${K} 个整除，多出的 ${res.arr.length % K} 件已单独列为最后一组。</div>`;
+  }
+
+  h += '<div class="groups-wrap">';
+
+  let txt = `B 件配重分组结果（共 ${groups.length} 组，每组 ${K} 个）\n`;
+  txt += `组均重 ${fmt(mean)}，极差 ${fmt(range)}，标准差 ${fmt(std)}\n\n`;
+  let csv = '组号,总重,偏差,成员1位置,成员1重量,成员2位置,成员2重量\n';
+
+  groups.forEach((g, i) => {
+    const sum = sums[i];
+    const dev = sum - mean;
+    const absDev = Math.abs(dev);
+
+    let devClass = 'good';
+    if (absDev > Math.max(std * 1.5, range * 0.35, 0.01)) devClass = 'mid';
+    if (absDev > Math.max(std * 2.5, range * 0.6, 0.03)) devClass = 'far';
+
+    const membersHtml = g.map(it => `
+      <span class="chip ${g.length < K ? 'single' : ''}" data-i="${it.i}">
+        <span class="pos">第${it.row}排·第${it.col}位</span>
+        <span class="wt">${it.raw}</span>
+      </span>
+    `).join('');
+
+    h += `
+      <div class="group-card" data-g="${i}" title="点击高亮原录入表格对应位置">
+        <div class="group-top">
+          <div class="group-id">
+            <span class="tag">第 ${String(i + 1).padStart(3,'0')} 组</span>
+            <span class="dev ${devClass}">${fmtSigned(dev)}</span>
+          </div>
+          <div class="group-sum">${fmt(sum)}</div>
+        </div>
+        <div class="members">${membersHtml}</div>
+      </div>
+    `;
+
+    const line = g.map(it => `第${it.row}排第${it.col}个(${it.raw})`).join(' + ');
+    txt += `第${String(i + 1).padStart(3,'0')}组 | 总重 ${fmt(sum)} | 偏差 ${fmtSigned(dev)} | ${line}\n`;
+
+    const m1 = g[0] || {};
+    const m2 = g[1] || {};
+    csv += `第${i + 1}组,${fmt(sum)},${fmtSigned(dev)},第${m1.row || ''}排第${m1.col || ''}个,${m1.raw || ''},第${m2.row || ''}排第${m2.col || ''}个,${m2.raw || ''}\n`;
+  });
+
+  h += '</div>';
+
+  $('result').innerHTML = h;
+  $('resultSummaryHint').textContent = `共 ${groups.length} 组 · 每组 ${K} 个 · 极差 ${fmt(range)} · 点击任意分组可定位原表`;
+  $('resultCard').style.display = 'block';
+  lastText = txt;
+  lastCSV = csv;
+  $('resultCard').scrollIntoView({ behavior: 'smooth' });
+  toast('分组完成，点击分组卡片可定位到录入表');
+}
+
+/* ---------- 点击结果卡片/成员联动高亮 ---------- */
+$('result').addEventListener('click', e => {
+  const card = e.target.closest('.group-card');
+  if (!card) return;
+  const gIdx = parseInt(card.dataset.g);
+  const chip = e.target.closest('.chip');
+  if (chip && chip.dataset.i){
+    highlightGroup(gIdx, parseInt(chip.dataset.i), false);
+  } else {
+    highlightGroup(gIdx, null, false);
+  }
+});
+
+/* ---------- 复制 ---------- */
+function copyText(text, okMsg){
+  navigator.clipboard.writeText(text)
+    .then(() => toast(okMsg))
+    .catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(okMsg);
+    });
+}
+
+function copyResult(){
+  if (!lastText){ toast('还没有结果'); return; }
+  copyText(lastText, '文本结果已复制');
+}
+
+function copyCSV(){
+  if (!lastCSV){ toast('还没有结果'); return; }
+  copyText(lastCSV, 'CSV 已复制，可直接粘贴到 Excel');
+}
+
+/* 初始化 */
+buildTable();
+</script>
+</body>
+</html>
